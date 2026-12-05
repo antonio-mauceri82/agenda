@@ -21,7 +21,6 @@
   const prospettoView = document.querySelector("#prospettoView");
   const agendaView = document.querySelector("#agendaView");
   const agendaDaysEl = document.querySelector("#agendaDays");
-  const goTodayButton = document.querySelector("#goToday");
   const dialog = document.querySelector("#turnDialog");
   const dialogBody = document.querySelector("#dialogBody");
   const dialogTitle = document.querySelector("#dialogTitle");
@@ -481,6 +480,7 @@
     const date = new Date(`${entry.date}T12:00:00Z`);
     const weekday = weekdayFormat.format(date).replace(".", "").toUpperCase();
     const dayNumber = date.getUTCDate();
+    const monthName = dayMonthFormat.format(date);
     const saved = agendaDayData[entry.date] || {};
     const closure = serviceClosure(entry.date);
     const holiday = serviceHoliday(entry.date);
@@ -494,9 +494,11 @@
     ].filter(Boolean).join(" ");
     return `
       <article class="agenda-day${stateClasses ? ` ${stateClasses}` : ""}" data-agenda-date="${entry.date}" data-agenda-week="${entry.week || ""}"${holidayName ? ` title="${escapeHtml(holidayName)}" aria-label="${escapeHtml(`${weekday} ${dayNumber}, ${holidayName}`)}"` : ""}${entry.date === todayKey ? ' aria-current="date"' : ""}>
-        <div class="agenda-date"><span>${escapeHtml(weekday)}</span><strong>${dayNumber}</strong><small class="agenda-date__month">${escapeHtml(dayMonthFormat.format(date))}</small></div>
+        <button type="button" class="agenda-date" data-go-today title="Torna a oggi" aria-label="${escapeHtml(`${weekday} ${dayNumber} ${monthName}, torna a oggi`)}"${agendaEntryForDate(todayKey) ? "" : " disabled"}>
+          <span>${escapeHtml(weekday)}</span><strong>${dayNumber}</strong><small class="agenda-date__month">${escapeHtml(monthName)}</small>
+        </button>
         <div class="agenda-day__content">
-          ${holidayName ? `<div class="agenda-day__occasion">${escapeHtml(holidayName)}${holiday ? " · Servizio festivo" : ""}</div>` : ""}
+          ${holidayName ? `<div class="agenda-day__occasion">${escapeHtml(holidayName)}</div>` : ""}
           <div class="agenda-day__heading">
             <strong class="agenda-day__turn">${escapeHtml(turnLabel)}</strong>
             ${entry.date === todayKey ? '<span class="agenda-today">OGGI</span>' : ""}
@@ -747,6 +749,18 @@
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
 
   agendaDaysEl.addEventListener("click", event => {
+    if (event.target.closest("[data-go-today]")) {
+      if (todayKey !== currentDateKey()) renderAgenda();
+      const today = agendaDaysEl.querySelector('[aria-current="date"]');
+      if (today) {
+        today.querySelector("[data-go-today]").focus({ preventScroll: true });
+        today.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start"
+        });
+      }
+      return;
+    }
     const prospectButton = event.target.closest("[data-go-prospetto-week]");
     if (!prospectButton) return;
     const week = Number(prospectButton.dataset.goProspettoWeek);
@@ -759,16 +773,6 @@
     if (field) saveInlineNote(field);
   });
 
-  goTodayButton.addEventListener("click", () => {
-    todayKey = currentDateKey();
-    renderAgenda();
-    requestAnimationFrame(() => {
-      agendaDaysEl.querySelector(`[data-agenda-date="${todayKey}"]`)?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        block: "start"
-      });
-    });
-  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) scheduleCloudSave(0);
   });
