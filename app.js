@@ -27,24 +27,73 @@
   const dialogTitle = document.querySelector("#dialogTitle");
   const dialogGroup = document.querySelector("#dialogGroup");
   const EVENING_TURNS = new Set(["128", "154", "156", "158"]);
-  const ITALIAN_HOLIDAYS = new Map([
-    ["2026-11-01", "Tutti i Santi"],
-    ["2026-12-08", "Immacolata Concezione"],
-    ["2026-12-25", "Natale"],
-    ["2026-12-26", "Santo Stefano"],
-    ["2027-01-01", "Capodanno"],
-    ["2027-01-06", "Epifania"],
-    ["2027-03-28", "Pasqua"],
-    ["2027-03-29", "Lunedì dell’Angelo"],
-    ["2027-04-25", "Festa della Liberazione"],
-    ["2027-05-01", "Festa del Lavoro"],
-    ["2027-06-02", "Festa della Repubblica"]
-  ]);
+  // Calendario di Cambi Turno: filt-cgil-massacarrara/cambi-turno, app/lib/service-closures.ts.
+  function easterSundayIso(year) {
+    // Algoritmo gregoriano Meeus/Jones/Butcher.
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    return String(year) + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+  }
+
+  function serviceClosure(date) {
+    if (!/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(date)) return null;
+    const monthDay = date.slice(5);
+    if (monthDay === "01-01") return "Capodanno";
+    if (monthDay === "05-01") return "1° maggio";
+    if (monthDay === "12-25") return "Natale";
+    if (date === easterSundayIso(Number(date.slice(0, 4)))) return "Pasqua";
+    return null;
+  }
+
+  const NATIONAL_HOLIDAYS = {
+    "01-06": "Epifania (Befana)",
+    "04-25": "Festa della Liberazione",
+    "06-02": "Festa della Repubblica",
+    "08-15": "Ferragosto",
+    "11-01": "Ognissanti",
+    "12-08": "Immacolata Concezione",
+    "12-26": "Santo Stefano",
+  };
+
+  function easterMondayIso(year) {
+    const sunday = new Date(easterSundayIso(year) + "T12:00:00Z");
+    sunday.setUTCDate(sunday.getUTCDate() + 1);
+    return sunday.toISOString().slice(0, 10);
+  }
+
+  function serviceHoliday(date) {
+    if (!/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(date) || serviceClosure(date)) return null;
+    const year = Number(date.slice(0, 4));
+    if (date === easterMondayIso(year)) return "Pasquetta";
+    // Dal 2026 il 4 ottobre è festa nazionale (L. 151/2025).
+    if (year >= 2026 && date.slice(5) === "10-04") return "San Francesco d'Assisi";
+    return NATIONAL_HOLIDAYS[date.slice(5)] ?? null;
+  }
+
+  function followingSundayIso(date) {
+    const selected = new Date(date + "T12:00:00Z");
+    selected.setUTCDate(selected.getUTCDate() + ((7 - selected.getUTCDay()) % 7));
+    return selected.toISOString().slice(0, 10);
+  }
+
   const dateFormat = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "UTC" });
   const monthFormat = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric", timeZone: "UTC" });
   const weekdayFormat = new Intl.DateTimeFormat("it-IT", { weekday: "short", timeZone: "UTC" });
   const dayMonthFormat = new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "UTC" });
   const agendaEntries = Array.isArray(data.agenda) ? data.agenda : [];
+  const agendaByDate = new Map(agendaEntries.map(entry => [entry.date, entry]));
   const agendaMonths = [...new Set(agendaEntries.map(entry => entry.date.slice(0, 7)))].sort();
   let todayKey = currentDateKey();
   let selections = loadSelections();
@@ -384,7 +433,7 @@
   }
 
   function agendaEntryForDate(dateValue) {
-    const existing = agendaEntries.find(item => item.date === dateValue);
+    const existing = agendaByDate.get(dateValue);
     if (existing) return existing;
     if (dateValue.startsWith("2026-09-")) {
       const date = new Date(`${dateValue}T12:00:00Z`);
@@ -424,12 +473,26 @@
     saveAgendaDayData(date);
   }
 
+  function holidayTurnLabel(entry) {
+    const sunday = followingSundayIso(entry.date);
+    const code = agendaByDate.get(sunday)?.turn;
+    if (!code) return "Turno non disponibile";
+    if (sunday !== entry.date && /^(?:RIP|R[0-9]*)$/.test(code)) return "Disposizione";
+    if (code === "RIP") return "Riposo";
+    return agendaTurnLabel(code);
+  }
+
   function agendaDay(entry) {
     const date = new Date(`${entry.date}T12:00:00Z`);
     const weekday = weekdayFormat.format(date).replace(".", "").toUpperCase();
     const dayNumber = date.getUTCDate();
     const saved = agendaDayData[entry.date] || {};
-    const holidayName = ITALIAN_HOLIDAYS.get(entry.date) || "";
+    const closure = serviceClosure(entry.date);
+    const holiday = serviceHoliday(entry.date);
+    const holidayName = closure || holiday;
+    let turnLabel = agendaTurnLabel(entry.turn);
+    if (closure) turnLabel = "Azienda chiusa";
+    else if (holiday) turnLabel = holidayTurnLabel(entry);
     const stateClasses = [
       entry.day === "DOM" ? "agenda-day--sunday" : "",
       holidayName ? "agenda-day--holiday" : ""
@@ -438,8 +501,9 @@
       <article class="agenda-day${stateClasses ? ` ${stateClasses}` : ""}" data-agenda-date="${entry.date}" data-agenda-week="${entry.week || ""}"${holidayName ? ` title="${escapeHtml(holidayName)}" aria-label="${escapeHtml(`${weekday} ${dayNumber}, ${holidayName}`)}"` : ""}${entry.date === todayKey ? ' aria-current="date"' : ""}>
         <div class="agenda-date"><span>${escapeHtml(weekday)}</span><strong>${dayNumber}</strong><small class="agenda-date__month">${escapeHtml(dayMonthFormat.format(date))}</small></div>
         <div class="agenda-day__content">
+          ${holidayName ? `<div class="agenda-day__occasion">${escapeHtml(holidayName)}${holiday ? " · Servizio festivo" : ""}</div>` : ""}
           <div class="agenda-day__heading">
-            <strong class="agenda-day__turn">${escapeHtml(agendaTurnLabel(entry.turn))}</strong>
+            <strong class="agenda-day__turn">${escapeHtml(turnLabel)}</strong>
             ${entry.date === todayKey ? '<span class="agenda-today">OGGI</span>' : ""}
           </div>
           <textarea class="agenda-day__note-space${saved.note ? " has-note" : ""}" rows="2" data-agenda-note="${entry.date}" aria-label="Nota del ${entry.date}" placeholder="">${escapeHtml(saved.note || "")}</textarea>

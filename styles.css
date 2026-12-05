@@ -328,6 +328,20 @@ button { font: inherit; cursor: pointer; }
   background: #fff4f4;
 }
 
+.agenda-day__occasion {
+  color: var(--agenda-text);
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.agenda-day--holiday .agenda-day__heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+
 .agenda-day--sunday .agenda-date,
 .agenda-day--holiday .agenda-date {
   border-right-color: #efb1b1;
@@ -661,6 +675,7 @@ button { font: inherit; cursor: pointer; }
     min-height: 88px;
     max-height: 88px;
   }
+  .agenda-day--holiday { height: auto; max-height: none; }
   .agenda-day__content { gap: 2px; padding: 4px 6px; overflow: hidden; }
   .agenda-day__turn { font-size: 1.08rem; line-height: 1; }
   .agenda-day__note-space { margin-top: 0; }
