@@ -452,10 +452,6 @@
     return result;
   }
 
-  function resizeNoteField(field) {
-    field.style.height = "32px";
-  }
-
   function mondayDateKey(dateValue) {
     const date = new Date(`${dateValue}T12:00:00Z`);
     const daysFromMonday = (date.getUTCDay() + 6) % 7;
@@ -469,7 +465,6 @@
     const saved = { ...(agendaDayData[date] || {}), note: field.value, updatedAt: Date.now() };
     agendaDayData[date] = saved;
     field.classList.toggle("has-note", Boolean(field.value));
-    resizeNoteField(field);
     saveAgendaDayData(date);
   }
 
@@ -527,7 +522,6 @@
         </header>
         <div class="agenda-days">${entriesForAgendaMonth(month).map(agendaDay).join("")}</div>
       </section>`).join("");
-    agendaDaysEl.querySelectorAll("[data-agenda-note]").forEach(resizeNoteField);
     if (scrollToToday) {
       requestAnimationFrame(() => {
         const target = agendaDaysEl.querySelector(`[data-agenda-date="${todayKey}"]`);

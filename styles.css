@@ -150,7 +150,8 @@ button { font: inherit; cursor: pointer; }
   --agenda-shadow: rgba(109, 40, 217, .07);
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr) 50px;
-  min-height: 84px;
+  height: 7rem;
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--agenda-border);
   border-left: 5px solid var(--agenda-accent);
@@ -210,10 +211,10 @@ button { font: inherit; cursor: pointer; }
 }
 
 .agenda-day__content {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  justify-content: flex-start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 3px;
   padding: 5px 8px;
 }
@@ -234,11 +235,8 @@ button { font: inherit; cursor: pointer; }
 }
 
 .agenda-day__note-space {
-  width: 100%;
   min-width: 0;
-  height: 42px;
-  min-height: 42px;
-  max-height: 42px;
+  min-height: 0;
   margin-top: 0;
   padding: 0 3px;
   border: 0;
@@ -252,10 +250,9 @@ button { font: inherit; cursor: pointer; }
   text-align: left;
   transform: scale(0.8125);
   transform-origin: top left;
+  /* La scala conserva il carattere delle note e il campo copre tutta la sua cella. */
   width: 123.077%;
-  height: 51.692px;
-  min-height: 51.692px;
-  max-height: 51.692px;
+  height: 123.077%;
   overflow-x: hidden;
   overflow-y: auto;
   overflow-wrap: anywhere;
@@ -323,6 +320,10 @@ button { font: inherit; cursor: pointer; }
   border-color: #d43b3b;
   border-left-color: #c92727;
   background: #fff4f4;
+}
+
+.agenda-day--holiday .agenda-day__content {
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .agenda-day__occasion {
@@ -668,11 +669,7 @@ button { font: inherit; cursor: pointer; }
   .agenda-month-header h2 { font-size: 1.08rem; }
   .agenda-day {
     grid-template-columns: 56px minmax(0, 1fr) 44px;
-    height: 88px;
-    min-height: 88px;
-    max-height: 88px;
   }
-  .agenda-day--holiday { height: auto; max-height: none; }
   .agenda-day__content { gap: 2px; padding: 4px 6px; overflow: hidden; }
   .agenda-day__turn { font-size: 1.08rem; line-height: 1; }
   .agenda-day__note-space { margin-top: 0; }
