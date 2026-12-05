@@ -224,7 +224,6 @@ button { font: inherit; cursor: pointer; }
   align-items: center;
   min-height: 24px;
   padding: 1px 3px 3px;
-  border-bottom: 1px solid var(--agenda-line);
 }
 
 .agenda-day__turn {
@@ -245,8 +244,6 @@ button { font: inherit; cursor: pointer; }
   border: 0;
   border-radius: 0;
   background-color: transparent;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 20px, var(--agenda-line) 20px, var(--agenda-line) 21px);
-  background-size: 100% 21px;
   color: var(--agenda-text);
   font-family: inherit;
   font-size: 16px;
