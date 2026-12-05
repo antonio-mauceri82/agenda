@@ -137,6 +137,7 @@ button { font: inherit; cursor: pointer; }
 
 .agenda-days {
   display: grid;
+  grid-auto-rows: 7rem;
   gap: 4px;
   margin-top: 5px;
 }
@@ -150,7 +151,7 @@ button { font: inherit; cursor: pointer; }
   --agenda-shadow: rgba(109, 40, 217, .07);
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr) 50px;
-  height: 7rem;
+  min-height: 0;
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--agenda-border);
@@ -667,6 +668,8 @@ button { font: inherit; cursor: pointer; }
     padding: 11px;
   }
   .agenda-month-header h2 { font-size: 1.08rem; }
+  /* Spazio per il nome della festività su due righe anche in verticale. */
+  .agenda-days { grid-auto-rows: 7.625rem; }
   .agenda-day {
     grid-template-columns: 56px minmax(0, 1fr) 44px;
   }
