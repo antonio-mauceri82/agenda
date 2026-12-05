@@ -493,15 +493,14 @@
       holidayName ? "agenda-day--holiday" : ""
     ].filter(Boolean).join(" ");
     return `
-      <article class="agenda-day${stateClasses ? ` ${stateClasses}` : ""}" data-agenda-date="${entry.date}" data-agenda-week="${entry.week || ""}"${holidayName ? ` title="${escapeHtml(holidayName)}" aria-label="${escapeHtml(`${weekday} ${dayNumber}, ${holidayName}`)}"` : ""}${entry.date === todayKey ? ' aria-current="date"' : ""}>
-        <button type="button" class="agenda-date" data-go-today title="Torna a oggi" aria-label="${escapeHtml(`${weekday} ${dayNumber} ${monthName}, torna a oggi`)}"${agendaEntryForDate(todayKey) ? "" : " disabled"}>
+      <article class="agenda-day${stateClasses ? ` ${stateClasses}` : ""}" data-agenda-date="${entry.date}" data-agenda-week="${entry.week || ""}"${holidayName ? ` title="${escapeHtml(holidayName)}" aria-label="${escapeHtml(`${weekday} ${dayNumber}, ${holidayName}`)}"` : ""}${entry.date === todayKey ? ' aria-current="date" tabindex="-1"' : ""}>
+        <div class="agenda-date">
           <span>${escapeHtml(weekday)}</span><strong>${dayNumber}</strong><small class="agenda-date__month">${escapeHtml(monthName)}</small>
-        </button>
+        </div>
         <div class="agenda-day__content">
           ${holidayName ? `<div class="agenda-day__occasion">${escapeHtml(holidayName)}</div>` : ""}
           <div class="agenda-day__heading">
             <strong class="agenda-day__turn">${escapeHtml(turnLabel)}</strong>
-            ${entry.date === todayKey ? '<span class="agenda-today">OGGI</span>' : ""}
           </div>
           <textarea class="agenda-day__note-space${saved.note ? " has-note" : ""}" rows="2" data-agenda-note="${entry.date}" aria-label="Nota del ${entry.date}" placeholder="">${escapeHtml(saved.note || "")}</textarea>
         </div>
@@ -749,18 +748,6 @@
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
 
   agendaDaysEl.addEventListener("click", event => {
-    if (event.target.closest("[data-go-today]")) {
-      if (todayKey !== currentDateKey()) renderAgenda();
-      const today = agendaDaysEl.querySelector('[aria-current="date"]');
-      if (today) {
-        today.querySelector("[data-go-today]").focus({ preventScroll: true });
-        today.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-          block: "start"
-        });
-      }
-      return;
-    }
     const prospectButton = event.target.closest("[data-go-prospetto-week]");
     if (!prospectButton) return;
     const week = Number(prospectButton.dataset.goProspettoWeek);
@@ -773,8 +760,83 @@
     if (field) saveInlineNote(field);
   });
 
+  function returnToToday() {
+    const date = currentDateKey();
+    if (!agendaEntryForDate(date)) return false;
+    if (dialog.open) dialog.close();
+    if (activeView !== "agenda") setView("agenda");
+    else if (todayKey !== date) renderAgenda();
+    const today = agendaDaysEl.querySelector('[aria-current="date"]');
+    if (!today) return false;
+    today.focus({ preventScroll: true });
+    today.scrollIntoView({ block: "start", behavior: "auto" });
+    return true;
+  }
+
+  function enableDoubleTap() {
+    const interval = 340;
+    const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    let start = null;
+    let lastTap = null;
+    let suppressClick = false;
+
+    function cancelGesture() {
+      start = null;
+      lastTap = null;
+    }
+
+    document.addEventListener("pointerdown", event => {
+      suppressClick = false;
+      if (event.isPrimary && event.button === 0) start = event;
+      else cancelGesture();
+    }, true);
+    document.addEventListener("pointermove", event => {
+      if (start?.pointerId === event.pointerId && distance(start, event) > 12) cancelGesture();
+    }, true);
+    document.addEventListener("pointercancel", cancelGesture, true);
+    document.addEventListener("pointerup", event => {
+      const down = start;
+      start = null;
+      if (!down || down.pointerId !== event.pointerId || distance(down, event) > 12 ||
+          event.timeStamp - down.timeStamp > interval) {
+        lastTap = null;
+        return;
+      }
+
+      if (lastTap && lastTap.event.pointerType === event.pointerType &&
+          event.timeStamp - lastTap.event.timeStamp <= interval &&
+          distance(lastTap.event, event) <= 28 && returnToToday()) {
+        clearTimeout(lastTap.timer);
+        lastTap = null;
+        suppressClick = true;
+        event.preventDefault();
+        return;
+      }
+      lastTap = { event, timer: null };
+    }, true);
+
+    document.addEventListener("click", event => {
+      // Tastiera e attivazioni programmatiche eseguono subito il comando.
+      if (!event.detail && !event.pointerType) return;
+      const control = event.target.closest("button, summary");
+      if (!suppressClick && !(lastTap && control)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (suppressClick) {
+        suppressClick = false;
+      } else {
+        // Un doppio tocco su P o su un turno deve precedere il cambio di schermata.
+        lastTap.timer = setTimeout(() => {
+          if (control.isConnected) control.click();
+        }, interval);
+      }
+    }, true);
+  }
+
+  enableDoubleTap();
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) scheduleCloudSave(0);
+    else if (todayKey !== currentDateKey()) renderAgenda();
   });
   window.addEventListener("pagehide", () => scheduleCloudSave(0));
   renderWeeks();
