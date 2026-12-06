@@ -175,8 +175,21 @@ button { font: inherit; cursor: pointer; }
 .agenda-day__heading {
   display: flex;
   align-items: center;
+  gap: 6px;
   min-height: 24px;
   padding: 1px 3px 3px;
+}
+
+.agenda-day__today {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #6d28d9;
+  color: #fff;
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .agenda-day__turn {
@@ -279,7 +292,7 @@ button { font: inherit; cursor: pointer; }
 }
 
 .agenda-day__occasion {
-  color: var(--agenda-text);
+  color: #000;
   font-size: .82rem;
   font-weight: 600;
   line-height: 1.2;

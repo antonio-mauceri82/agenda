@@ -57,7 +57,7 @@
   }
 
   const NATIONAL_HOLIDAYS = {
-    "01-06": "Epifania (Befana)",
+    "01-06": "Epifania",
     "04-25": "Festa della Liberazione",
     "06-02": "Festa della Repubblica",
     "08-15": "Ferragosto",
@@ -480,6 +480,7 @@
     const date = new Date(`${entry.date}T12:00:00Z`);
     const weekday = weekdayFormat.format(date).replace(".", "").toUpperCase();
     const dayNumber = date.getUTCDate();
+    const isToday = entry.date === todayKey;
     const monthName = dayMonthFormat.format(date);
     const saved = agendaDayData[entry.date] || {};
     const closure = serviceClosure(entry.date);
@@ -493,7 +494,7 @@
       holidayName ? "agenda-day--holiday" : ""
     ].filter(Boolean).join(" ");
     return `
-      <article class="agenda-day${stateClasses ? ` ${stateClasses}` : ""}" data-agenda-date="${entry.date}" data-agenda-week="${entry.week || ""}"${holidayName ? ` title="${escapeHtml(holidayName)}" aria-label="${escapeHtml(`${weekday} ${dayNumber}, ${holidayName}`)}"` : ""}${entry.date === todayKey ? ' aria-current="date" tabindex="-1"' : ""}>
+      <article class="agenda-day${stateClasses ? ` ${stateClasses}` : ""}" data-agenda-date="${entry.date}" data-agenda-week="${entry.week || ""}"${holidayName ? ` title="${escapeHtml(holidayName)}" aria-label="${escapeHtml(`${weekday} ${dayNumber}, ${holidayName}`)}"` : ""}${isToday ? ' aria-current="date" tabindex="-1"' : ""}>
         <div class="agenda-date">
           <span>${escapeHtml(weekday)}</span><strong>${dayNumber}</strong><small class="agenda-date__month">${escapeHtml(monthName)}</small>
         </div>
@@ -501,6 +502,7 @@
           ${holidayName ? `<div class="agenda-day__occasion">${escapeHtml(holidayName)}</div>` : ""}
           <div class="agenda-day__heading">
             <strong class="agenda-day__turn">${escapeHtml(turnLabel)}</strong>
+            ${isToday ? '<span class="agenda-day__today" aria-hidden="true">OGGI</span>' : ""}
           </div>
           <textarea class="agenda-day__note-space${saved.note ? " has-note" : ""}" rows="2" data-agenda-note="${entry.date}" aria-label="Nota del ${entry.date}" placeholder="">${escapeHtml(saved.note || "")}</textarea>
         </div>
